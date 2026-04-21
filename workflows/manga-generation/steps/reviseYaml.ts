@@ -1,4 +1,4 @@
-import { generateObject } from "ai";
+import { generateText, Output } from "ai";
 import { FatalError } from "workflow";
 import { callBedrock, getPrimaryModel } from "../models";
 import {
@@ -55,15 +55,15 @@ export async function reviseMangaYaml(input: ReviseInput): Promise<MangaYaml> {
   ].join("\n");
 
   const result = await callBedrock(() =>
-    generateObject({
+    generateText({
       model: getPrimaryModel(),
-      schema: MangaYamlSchema,
+      output: Output.object({ schema: MangaYamlSchema }),
       system: REVISE_SYSTEM,
       prompt: userContent,
     }),
   );
 
-  const parsed = MangaYamlSchema.safeParse(result.object);
+  const parsed = MangaYamlSchema.safeParse(result.output);
   if (!parsed.success) {
     throw new FatalError(
       `reviseMangaYaml: schema validation failed: ${parsed.error.message}`,

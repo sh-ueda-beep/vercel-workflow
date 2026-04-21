@@ -1,4 +1,4 @@
-import { generateObject } from "ai";
+import { generateText, Output } from "ai";
 import { FatalError } from "workflow";
 import { callBedrock, getPrimaryModel } from "../models";
 import {
@@ -17,7 +17,7 @@ const SYSTEM_PROMPT = `あなたは日本漫画（縦書き右→左読み）の
 
 厳守事項:
 - writing-mode は必ず "vertical-rl"
-- page_structure は 1〜5 の Row から成り、height_ratio の合計は 95〜105% 以内
+- page_structure は 1〜5 の Row から成り、height_ratio の合計は 100% である。
 - すべての Panel.characters[].name は character_infos に定義されていること
 - セリフの type と balloon_shape は { speech: 丸, thought: 雲, monologue: 枠なし } の対応を守る
 - instructions 本文に記載された禁則（例: 「丸吹き出しを使わない」）があればそれに従う`;
@@ -40,9 +40,9 @@ export async function generateMangaYaml(input: GenerateInput): Promise<MangaYaml
   let result;
   try {
     result = await callBedrock(() =>
-      generateObject({
+      generateText({
         model: getPrimaryModel(),
-        schema: MangaYamlSchema,
+        output: Output.object({ schema: MangaYamlSchema }),
         system: SYSTEM_PROMPT,
         prompt: userContent,
       }),
@@ -60,7 +60,7 @@ export async function generateMangaYaml(input: GenerateInput): Promise<MangaYaml
     throw err;
   }
 
-  const parsed = MangaYamlSchema.safeParse(result.object);
+  const parsed = MangaYamlSchema.safeParse(result.output);
   if (!parsed.success) {
     throw new FatalError(
       `generateMangaYaml: schema validation failed: ${JSON.stringify(

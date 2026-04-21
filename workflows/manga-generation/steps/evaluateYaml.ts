@@ -1,4 +1,4 @@
-import { generateObject } from "ai";
+import { generateText, Output } from "ai";
 import { FatalError } from "workflow";
 import { evaluateStructural, structuralPassed } from "../evaluators/structural";
 import { callBedrock, getEvaluatorModel } from "../models";
@@ -85,15 +85,15 @@ export async function evaluateMangaYaml(
   ].join("\n");
 
   const llmResult = await callBedrock(() =>
-    generateObject({
+    generateText({
       model: getEvaluatorModel(),
-      schema: AestheticEvaluationSchema,
+      output: Output.object({ schema: AestheticEvaluationSchema }),
       system: EVALUATOR_SYSTEM,
       prompt: userContent,
     }),
   );
 
-  const aesthetic = llmResult.object;
+  const aesthetic = llmResult.output;
   if (aesthetic.E2 !== null && input.previousPage === undefined) {
     aesthetic.E2 = null;
   }

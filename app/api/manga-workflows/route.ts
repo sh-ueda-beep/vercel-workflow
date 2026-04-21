@@ -31,6 +31,10 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // `previousPageYaml` はワークフロー側の step (`parsePreviousPageYaml`) でも検証されるが、
+  // クライアントに同期的に HTTP 400（詳細付き）を返すためここで先行検証する。
+  // step 側で失敗させた場合はワークフローが起動してから非同期に failed になり、
+  // API レスポンス自体は 202 で返ってしまうため UX が悪い。
   if (parsed.data.previousPageYaml) {
     let parsedYaml: unknown;
     try {
@@ -57,6 +61,8 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  // `start()` は runId 発行までを待つだけで、ワークフロー本体の完了は待たない。
+  // クライアントは返却される eventsUrl / resultUrl を使って進捗購読・結果取得する（レスポンスは 202 Accepted）。
   const run = await start(mangaGenerationWorkflow, [parsed.data]);
   const runId = run.runId;
 
