@@ -1,5 +1,43 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Manga Generation Workflow
+
+漫画生成パイプライン（YAML 生成 → 別モデル評価 → 改訂）を Vercel Workflow SDK + AI SDK (Bedrock) で実装しています。
+クライアントはワークフロー起動時に `runId` を即座に受け取り、別エンドポイントの SSE で進捗を購読するバックグラウンド実行モデルです。
+
+### ローカルセットアップ
+
+1. 依存インストール:
+   ```bash
+   npm install
+   ```
+2. ローカル Postgres を起動（Docker Compose）:
+   ```bash
+   docker compose up -d
+   ```
+3. `.env.local` を作成し、`.env.example` を参照して AWS 認証情報と Bedrock モデル ID を設定。
+4. DB マイグレーション適用:
+   ```bash
+   npm run db:migrate
+   ```
+5. 開発サーバ起動:
+   ```bash
+   npm run dev
+   ```
+6. ワークフローの観測ダッシュボードを開く（任意）:
+   ```bash
+   npm run workflow:web
+   ```
+
+### 動作確認
+
+ワークフローを起動:
+```bash
+curl -X POST --json '{"prompt":"外縁地区を歩く3人の異様な光景のページを作って"}' \
+  http://localhost:3000/api/manga-workflows
+```
+返却された `eventsUrl` を `curl` で開くと SSE で進捗が流れ、`resultUrl` で最終 YAML が取得できる。
+
 ## Getting Started
 
 First, run the development server:

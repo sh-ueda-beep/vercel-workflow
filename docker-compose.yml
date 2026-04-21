@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: manga_workflow
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+    volumes:
+      - manga_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d manga_workflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  manga_pgdata:
