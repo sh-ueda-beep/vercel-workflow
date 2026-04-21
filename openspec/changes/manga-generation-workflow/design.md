@@ -254,7 +254,7 @@
 
 - **[Risk] 改訂ループが毎回上限到達し続ける（評価モデルが厳しすぎる）** → Mitigation: `evaluator` 側のプロンプトに合格基準を明文化。かつ `MAX_ITER` を環境変数で調整可能にしておく。observability ダッシュボードで `iterationsUsed` 分布を見て調整。
 - **[Risk] Bedrock 側のクォータ不足で step が大量 retry → コスト爆発** → Mitigation: step の retry 上限を既定 3 のままにし、`FatalError` 判定を広めに（スロットル系の恒常エラーは `FatalError` へ）。本番前にリージョン／モデルごとのクォータを申請。
-- **[Risk] Workflow の決定性違反（workflow 関数内で非決定値を使ってしまう）** → Mitigation: workflow 関数には `Math.random`/`Date`（SDK が fixed 化しているので実は安全）以外の非決定副作用を入れない。レビュー時にこのルールをチェック。
+- **[Risk] Workflow の決定性違反（workflow 関数内で非決定値を使ってしまう）** → Mitigation: workflow 関数には `Math.random`/`Date`（SDK が fixed 化しているので実は安全）以外の非決定副作用を入れない。レビュー時にこのルールをチェック。補足として、(a) 進捗イベントに**フェーズごとに異なる実時刻**を載せたい場合、および (b) `process.env` を読みたい場合は、本体に直書きせず step 内で行う（本体の `new Date()` は replay 決定性のため全呼び出しで同一値に固定化される。`process.env` はサンドボックス環境では非決定要素扱い）。本ワークフローでは `workflows/manga-generation/index.ts` の `nowIso()` / `getMaxIter()` を step 化することでこのパターンを踏襲。
 - **[Risk] ストリーム lock の未解放で step が hang し無駄な課金** → Mitigation: `try { write } finally { writer.releaseLock() }` を徹底。`progress.ts` に共通ヘルパを置いて安全に書き込む。
 - **[Risk] 大きな YAML をイベントログに何度も載せることで round-trip コストが嵩む** → Mitigation: YAML 本体は step の return 値としてのみ扱い、`progress` ストリームには diff サマリやフェーズ名だけ流す。最終 YAML はワークフロー戻り値として取得（`run.returnValue`）。
 - **[Trade-off] resumable stream の負の `startIndex` はライブストリームで相対解決 → 正確なページネーションは不可（SDK ドキュメント明記）** → 本チェンジでは `startIndex >= 0` のみを正当な入力とし、クライアントは必ず最後に受信した index を保持する実装にする。

@@ -30,6 +30,7 @@ export type MangaWorkflowOutput = {
   lastEvaluation: EvaluationResult;
 };
 
+// process.env はワークフローのサンドボックスでは非決定要素扱いのため step 内で読む
 const getMaxIter = async (): Promise<number> => {
   "use step";
   const raw = process.env.MANGA_MAX_REVISION_ITER;
@@ -37,6 +38,8 @@ const getMaxIter = async (): Promise<number> => {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 2;
 };
 
+// ワークフロー本体の `new Date()` は replay 決定性のため値が固定化される。
+// 進捗イベントに実時刻（フェーズごとに異なる値）を載せるには step 内で取得する必要がある。
 const nowIso = async (): Promise<string> => {
   "use step";
   return new Date().toISOString();
